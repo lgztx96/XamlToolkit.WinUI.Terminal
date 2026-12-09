@@ -22,6 +22,11 @@ namespace winrt::TerminalSample::Cpp::implementation
 
     bool AppKeyBindings::TryKeyChord(KeyChord const& kc)
     {
+        if (!m_termControl)
+        {
+            return false;
+        }
+
         switch (kc.Vkey())
         {
         case VK_C: return HandleCopy(kc.Modifiers());

@@ -24,11 +24,15 @@ namespace winrt::TerminalSample::Cpp::implementation
         winrt::Microsoft::UI::Xaml::Controls::TabViewItem CreateTerminalTab();
         void CloseAllTabs();
         void RemoveTerminalTab(winrt::Microsoft::Terminal::Control::TermControl const& termControl);
+        static void DetachKeyBindings(winrt::Microsoft::UI::Xaml::Controls::TabViewItem const& tabItem);
 
         void OnWriteToClipboard(winrt::Windows::Foundation::IInspectable const& sender,
                                 winrt::Microsoft::Terminal::Control::WriteToClipboardEventArgs const& args);
         static winrt::fire_and_forget OnPasteFromClipboard(winrt::Windows::Foundation::IInspectable const& sender,
                                                      winrt::Microsoft::Terminal::Control::PasteFromClipboardEventArgs args);
+
+        void OnWindowSizeChanged(winrt::Windows::Foundation::IInspectable const& sender,
+                                 winrt::Microsoft::Terminal::Control::WindowSizeChangedEventArgs const& args);
 
         winrt::com_ptr<TerminalSettings> m_terminalSettings;
     };

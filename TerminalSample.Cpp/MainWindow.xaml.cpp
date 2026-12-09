@@ -106,6 +106,8 @@ namespace winrt::TerminalSample::Cpp::implementation
 
         termControl.PasteFromClipboard(&MainWindow::OnPasteFromClipboard);
 
+        termControl.WindowSizeChanged({ this, &MainWindow::OnWindowSizeChanged });
+
         auto keyBindings = winrt::make<AppKeyBindings>(termControl);
         termControl.KeyBindings(keyBindings);
 
@@ -118,6 +120,7 @@ namespace winrt::TerminalSample::Cpp::implementation
         TabViewItem tabItem;
         tabItem.Content(termControl);
         tabItem.Header(box_value(L"cmd"));
+        tabItem.Tag(keyBindings);
 
         FontIconSource iconSource;
         iconSource.FontFamily(FontFamily(L"Segoe Fluent Icons"));
@@ -153,6 +156,7 @@ namespace winrt::TerminalSample::Cpp::implementation
             {
                 if (auto tc = tabItem.Content().try_as<TermControl>())
                 {
+                    DetachKeyBindings(tabItem);
                     tc.Close();
                 }
             }
@@ -172,11 +176,21 @@ namespace winrt::TerminalSample::Cpp::implementation
                 {
                     if (tc == termControl)
                     {
+                        DetachKeyBindings(tabItem);
                         tabs.RemoveAt(static_cast<uint32_t>(i));
                         break;
                     }
                 }
             }
+        }
+    }
+
+    void MainWindow::DetachKeyBindings(TabViewItem const& tabItem)
+    {
+        if (auto keyBindings = tabItem.Tag().try_as<IKeyBindings>())
+        {
+            winrt::get_self<AppKeyBindings>(keyBindings)->Detach();
+            tabItem.Tag(nullptr);
         }
     }
 
@@ -224,5 +238,11 @@ namespace winrt::TerminalSample::Cpp::implementation
         {
 
         }
+    }
+
+    void MainWindow::OnWindowSizeChanged(IInspectable const& /*sender*/, Microsoft::Terminal::Control::WindowSizeChangedEventArgs const& args)
+    {
+        auto message = L"Window size changed to " + std::to_wstring(args.Width()) + L" x " + std::to_wstring(args.Height()) + L"\n";
+        OutputDebugStringW(message.c_str());
     }
 }

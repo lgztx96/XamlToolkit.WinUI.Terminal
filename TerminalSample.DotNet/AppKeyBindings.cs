@@ -11,17 +11,34 @@ internal sealed partial class AppKeyBindings(TermControl termControl) : IKeyBind
     private const VirtualKeyModifiers Ctrl = VirtualKeyModifiers.Control;
     private const VirtualKeyModifiers CtrlShift = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift;
 
+    private TermControl? _termControl = termControl;
+
+    /// <summary>
+    /// Breaks AppKeyBindings -> TermControl. TermControl still holds this object in its
+    /// native _keyBindings field, but after this call the edge back to TermControl is gone.
+    /// </summary>
+    public void Detach()
+    {
+        _termControl = null;
+    }
+
     public bool TryKeyChord(KeyChord kc)
     {
+        TermControl? termControl = _termControl;
+        if (termControl is null)
+        {
+            return false;
+        }
+
         return kc.Vkey switch
         {
-            VK_C => HandleCopy(kc.Modifiers),
-            VK_V => HandlePaste(kc.Modifiers),
+            VK_C => HandleCopy(termControl, kc.Modifiers),
+            VK_V => HandlePaste(termControl, kc.Modifiers),
             _ => false
         };
     }
 
-    private bool HandleCopy(VirtualKeyModifiers mods)
+    private static bool HandleCopy(TermControl termControl, VirtualKeyModifiers mods)
     {
         bool dismissSelection;
 
@@ -32,7 +49,7 @@ internal sealed partial class AppKeyBindings(TermControl termControl) : IKeyBind
         else
             return false;
 
-        var text = termControl.SelectedText(trimTrailingWhitespace: false);
+        string text = termControl.SelectedText(trimTrailingWhitespace: false);
 
         if (string.IsNullOrEmpty(text))
             return false; // No selection — let ^C through as SIGINT
@@ -46,7 +63,7 @@ internal sealed partial class AppKeyBindings(TermControl termControl) : IKeyBind
         return true;
     }
 
-    private bool HandlePaste(VirtualKeyModifiers mods)
+    private static bool HandlePaste(TermControl termControl, VirtualKeyModifiers mods)
     {
         if (mods is Ctrl or CtrlShift)
         {

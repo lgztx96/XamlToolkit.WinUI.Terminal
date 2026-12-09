@@ -83,7 +83,10 @@ public sealed partial class MainWindow : Window
 
         termControl.PasteFromClipboard += OnPasteFromClipboard;
 
-        termControl.KeyBindings(new AppKeyBindings(termControl));
+        termControl.WindowSizeChanged += OnWindowSizeChanged;
+
+        var keyBindings = new AppKeyBindings(termControl);
+        termControl.KeyBindings(keyBindings);
 
         termControl.CloseTerminalRequested += (_, _) =>
         {
@@ -95,7 +98,8 @@ public sealed partial class MainWindow : Window
         {
             Content = termControl,
             Header = "cmd",
-            IconSource = new FontIconSource { FontFamily = new FontFamily("Segoe Fluent Icons"), Glyph = "\uE756" }
+            IconSource = new FontIconSource { FontFamily = new FontFamily("Segoe Fluent Icons"), Glyph = "\uE756" },
+            Tag = keyBindings
         };
 
         termControl.TitleChanged += (_, args) =>
@@ -112,6 +116,11 @@ public sealed partial class MainWindow : Window
         };
 
         return tabItem;
+    }
+
+    private void OnWindowSizeChanged(object sender, Microsoft.Terminal.Control.WindowSizeChangedEventArgs args)
+    {
+        System.Diagnostics.Debug.WriteLine($"Window size changed to {args.Width} x {args.Height}");
     }
 
     private void OnWriteToClipboard(object sender, WriteToClipboardEventArgs args)
@@ -172,9 +181,11 @@ public sealed partial class MainWindow : Window
     {
         for (int i = TerminalHost.TabItems.Count - 1; i >= 0; i--)
         {
-            if (TerminalHost.TabItems[i] is TabViewItem { Content: TermControl tc }
+            if (TerminalHost.TabItems[i] is TabViewItem { Content: TermControl tc } item
                 && tc == termControl)
             {
+                (item.Tag as AppKeyBindings)?.Detach();
+                item.Tag = null;
                 TerminalHost.TabItems.RemoveAt(i);
                 break;
             }
